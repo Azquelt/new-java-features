@@ -12,6 +12,9 @@ Since Java 9
 [.notes]
 --
 The focus here is on new language features or significant APIs, things that you can use in your code, if you know they exist.
+
+Motivation: lots of our products still need to support older versions of Java, so you may be used to still working in Java 8
+and not aware of the new features available when your project upgrades or you move to work on something targetting a new version of Java.
 --
 
 == 9: Java Modules
@@ -19,6 +22,11 @@ The focus here is on new language features or significant APIs, things that you 
 * This could be a whole session on its own
 * Not used in Liberty
 * Many API jars will now have a module-info.class
+
+[.notes]
+--
+You _do_ need to be aware of it if you're releasing open source packages that might be used by people who are using modules.
+--
 
 == 9: Private methods on interfaces
 
@@ -67,10 +75,10 @@ var stream = list.stream();         // Infers Stream<String>
 JEP286
 
 Only applicable to local variables with initializers, and index variables in for-loops.
-Few cases (e.g. Lambdas) where it's impossible to infer a type and others where you might not want the inferred type (e.g. you might want `List<String>`).
+Few cases (e.g. assign Lambda to variable) where it's impossible to infer a type and others where you might not want the inferred type (e.g. you might want `List<String>`).
 --
 
-=== Type inference
+=== Type inference example
 
 [source, java]
 ----
@@ -84,15 +92,6 @@ void removeOdd(Map<String, List<Integer>> map) {
     }
 }
 ----
-
-[.notes]
---
-Example: Map of strings -> numbers, and you want to remove every map entry where the value contains an odd number.
-
-Lots of repeated types.
---
-
-=== Type inference
 
 [source, java]
 ----
@@ -109,7 +108,16 @@ void removeOdd(Map<String, List<Integer>> map) {
 
 [.notes]
 --
-Use judiciously, overuse can make code harder to read
+Best case example:
+
+* Top: without type inference
+* Bottom: with type inference
+
+Map of strings -> numbers, and you want to remove every map entry where the value contains an odd number.
+
+There are lots of repeated types, removed with type inference.
+
+This is a best case scenario - I recommend using it judiciously, overuse can make code harder to read.
 --
 
 == 11: New HTTP Client
@@ -118,6 +126,11 @@ Use judiciously, overuse can make code harder to read
 * Can be used instead of `HttpURLConnection` or Apache `HttpClient`
 * Supports HTTP/1.1 and HTTP/2
 * Support for HTTP/3 added in Java 26
+
+[.notes]
+--
+Nice to have a more fully featured HTTP client out of the box.
+--
 
 == 14: Switch Expressions
 
@@ -153,7 +166,7 @@ switch (x) {
 [source, java]
 ----
 switch (x) {
-    case A, B -> {/* Stuff for A and B"*/ }
+    case A, B -> {/* Stuff for A and B"*/};
     case C    -> {/* Stuff for C */};
 }
 ----
@@ -839,6 +852,25 @@ If asked:
 ** Limited lifetime (can't forget to call `remove()`)
 ** Immutable
 *** Can be rebound in a new scope
+
+=== Rebound Value Example
+
+[source,java]
+----
+final ScopedValue<Integer> VALUE = ScopedValue.newInstance();
+
+ScopedValue.where(VALUE, 3)
+           .run(() -> {
+               System.out.println(VALUE.get()); // prints 3
+               ScopedValue.where(VALUE, 5)
+                          .run(() -> {
+                               System.out.println(VALUE.get()); // prints 5
+                          });
+               System.out.println(VALUE.get()); // prints 3
+           });
+
+System.out.println(VALUE.get()); // Throws NoSuchElementException
+----
 
 == Summary
 
